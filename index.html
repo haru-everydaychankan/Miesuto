@@ -229,6 +229,15 @@
     .toast { position: absolute; z-index: 20; left: 50%; bottom: 83px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; white-space: nowrap; background: #24352c; color: white; border-radius: 12px; padding: 11px 15px; font-size: 11px; font-weight: 800; box-shadow: 0 8px 20px rgba(23,41,29,.2); transition: .2s; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .small-divider { height: 1px; background: var(--line); margin: 18px 0; }
+    .alert-toggle { flex: 0 0 auto; border: 1px solid #dfe8df; border-radius: 9px; padding: 6px 8px; background: #f7f8f4; color: #7b887f; font-size: 9px; font-weight: 900; cursor: pointer; }
+    .alert-toggle.on { background: #eaf5ee; color: var(--green); border-color: #b9d7c5; }
+    .alert-list { display: flex; flex-direction: column; gap: 8px; }
+    .alert-item { display: flex; align-items: center; gap: 9px; background: white; border: 1px solid #edf0eb; border-radius: 13px; padding: 10px; }
+    .alert-item-emoji { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; background: #edf4e9; font-size: 19px; }
+    .alert-item-copy { flex: 1; min-width: 0; }
+    .alert-item-name { font-size: 10px; font-weight: 900; }
+    .alert-item-store { margin-top: 3px; font-size: 9px; color: var(--muted); }
+    .alert-help { margin: 9px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
     @media (max-width: 480px) {
       body { display: block; padding: 0; background: var(--paper); }
       .device { width: 100%; height: 100dvh; min-height: 560px; padding: 0; border-radius: 0; background: var(--paper); box-shadow: none; }
@@ -315,6 +324,7 @@
     let selectedStore = 'station';
     let storeSearch = '';
     let favorites = loadFavorites();
+    let alertSettings = loadAlertSettings();
     let currentProductId = null;
     let toastTimer = null;
 
@@ -326,6 +336,31 @@
     }
     function saveFavorites() {
       try { localStorage.setItem('mikke-demo-favorites', JSON.stringify(favorites)); } catch (_) {}
+    }
+    function loadAlertSettings() {
+      try { return JSON.parse(localStorage.getItem('mikke-demo-alerts') || '{}') || {}; }
+      catch (_) { return {}; }
+    }
+    function saveAlertSettings() {
+      try { localStorage.setItem('mikke-demo-alerts', JSON.stringify(alertSettings)); } catch (_) {}
+    }
+    function alertKey(productId, storeId) { return `${productId}:${storeId}`; }
+    function isAlertEnabled(productId, storeId) { return Boolean(alertSettings[alertKey(productId, storeId)]); }
+    function enabledAlerts() {
+      return Object.entries(alertSettings).filter(([, enabled]) => enabled).map(([key]) => {
+        const [productId, storeId] = key.split(':');
+        const product = productById(productId), store = storeById(storeId);
+        return product && store ? { product, store } : null;
+      }).filter(Boolean);
+    }
+    function toggleAlert(productId, storeId) {
+      const key = alertKey(productId, storeId);
+      alertSettings[key] = !alertSettings[key];
+      if (!alertSettings[key]) delete alertSettings[key];
+      saveAlertSettings();
+      showToast(`${productById(productId).name}・${storeById(storeId).name}の通知を${alertSettings[key] ? 'ON' : 'OFF'}にしました`);
+      if (currentProductId) openProduct(currentProductId);
+      else render();
     }
     function stockStatus(qty) {
       if (qty <= 0) return { label: '在庫なし', cls: 'stock-out' };
@@ -410,6 +445,7 @@
     }
     function renderMyPage() {
       const favoriteStores = stores.filter(s => favorites.includes(s.id));
+      const alerts = enabledAlerts();
       return `<div class="page">
         <p class="eyebrow" style="margin-top:8px">MY PAGE</p>
         <h1 class="page-title">マイページ</h1>
@@ -420,13 +456,16 @@
         </section>
         <div class="section-head"><h2 class="section-title">お気に入り店舗</h2><span class="section-meta">${favoriteStores.length} 店舗 登録中</span></div>
         <div class="favorite-manage">${favoriteStores.length ? favoriteStores.map(s => `<div class="favorite-row"><span class="store-icon">${s.icon}</span><div class="favorite-row-copy"><div class="favorite-row-name">${s.name}</div><div class="favorite-row-distance">${s.distance} · ${s.address}</div></div><button class="follow-button following" data-toggle-favorite="${s.id}">登録済み ✓</button></div>`).join('') : `<div class="empty-state"><div class="empty-icon">♡</div>お気に入り店舗はまだありません。<br>「店舗」ページから登録できます。</div>`}</div>
+        <div class="section-head"><h2 class="section-title">在庫通知リスト</h2><span class="section-meta">${alerts.length} 件設定中</span></div>
+        <div class="alert-list">${alerts.length ? alerts.map(({product, store}) => `<div class="alert-item"><span class="alert-item-emoji">${product.emoji}</span><span class="alert-item-copy"><span class="alert-item-name">${product.name}</span><span class="alert-item-store">${store.name} · 在庫が変化したときの通知（デモ）</span></span><button class="alert-toggle on" data-toggle-alert="${product.id}" data-alert-store="${store.id}">ON</button></div>`).join('') : `<div class="empty-state"><div class="empty-icon">🔔</div>通知設定はまだありません。<br>商品詳細から通知を設定できます。</div>`}</div>
+        <p class="alert-help">通知設定はこのブラウザーに保存されます。実際のプッシュ通知は送信されません。</p>
         <div class="section-head"><h2 class="section-title">アカウント</h2></div>
         <div class="settings-list">
           <button class="setting-row" data-action="points"><span class="setting-icon">🎁</span><span class="setting-copy"><span class="setting-title">ポイント履歴</span><span class="setting-sub">ポイントの獲得・利用履歴</span></span><span class="chevron">›</span></button>
           <button class="setting-row" data-action="notifications"><span class="setting-icon">🔔</span><span class="setting-copy"><span class="setting-title">お知らせ設定</span><span class="setting-sub">お気に入り商品の在庫情報など</span></span><span class="chevron">›</span></button>
           <button class="setting-row" data-action="help"><span class="setting-icon">💬</span><span class="setting-copy"><span class="setting-title">ヘルプ・お問い合わせ</span><span class="setting-sub">アプリの使い方を見る</span></span><span class="chevron">›</span></button>
         </div>
-        <p class="demo-note">mikke demo ver. 1.0<br>画面に表示される会員情報・ポイントは架空のものです。</p>
+        <p class="demo-note">mikke demo ver. 1.1<br>画面に表示される会員情報・ポイントは架空のものです。</p>
       </div>`;
     }
     function escapeHtml(str) {
@@ -466,9 +505,10 @@
       const rows = stores.map(s => {
         const qty = p.stocks[s.id] || 0;
         const status = stockStatus(qty);
-        return `<div class="store-stock-row"><span class="store-icon">${s.icon}</span><span class="store-stock-name">${s.name}<br><span style="font-size:9px;color:#98a29b;font-weight:500">${s.distance}</span></span><span class="stock-badge ${status.cls}">${status.label}</span><span class="store-stock-qty"><strong>${qty}</strong> 個</span></div>`;
+        const enabled = isAlertEnabled(p.id, s.id);
+        return `<div class="store-stock-row"><span class="store-icon">${s.icon}</span><span class="store-stock-name">${s.name}<br><span style="font-size:9px;color:#98a29b;font-weight:500">${s.distance}</span></span><span class="stock-badge ${status.cls}">${status.label}</span><span class="store-stock-qty"><strong>${qty}</strong> 個</span><button class="alert-toggle ${enabled ? 'on' : ''}" data-toggle-alert="${p.id}" data-alert-store="${s.id}" aria-pressed="${enabled}">${enabled ? '通知ON' : '通知OFF'}</button></div>`;
       }).join('');
-      document.getElementById('modalSheet').innerHTML = `<div class="sheet-handle"></div><div class="modal-top"><div class="modal-product-visual visual-${p.tone}">${p.emoji}</div><div class="modal-product-copy"><p class="eyebrow">${categoryLabel(p.category)}</p><h2 class="modal-product-name">${p.name}</h2><div class="modal-price">${money(p.price)}（税込）</div></div><button class="modal-close" data-action="close-modal" aria-label="閉じる">×</button></div><h3 class="modal-section-title">店舗ごとの在庫状況</h3>${rows}<button class="modal-action" data-action="alert" data-alert-product="${p.id}">この商品の在庫通知を設定</button><p class="stock-footnote">※ デモのため、通知は実際には送信されません。</p>`;
+      document.getElementById('modalSheet').innerHTML = `<div class="sheet-handle"></div><div class="modal-top"><div class="modal-product-visual visual-${p.tone}">${p.emoji}</div><div class="modal-product-copy"><p class="eyebrow">${categoryLabel(p.category)}</p><h2 class="modal-product-name">${p.name}</h2><div class="modal-price">${money(p.price)}（税込）</div></div><button class="modal-close" data-action="close-modal" aria-label="閉じる">×</button></div><h3 class="modal-section-title">店舗ごとの在庫・通知設定</h3>${rows}<p class="stock-footnote">店舗ごとに通知をON/OFFできます。設定はこのブラウザーに保存されます。</p>`;
       const backdrop = document.getElementById('modalBackdrop');
       backdrop.classList.remove('hidden');
       backdrop.dataset.open = 'true';
@@ -480,7 +520,7 @@
     function openInfoModal(type) {
       const configs = {
         points: { icon: '🎁', title: 'ポイント履歴', subtitle: '現在の所持ポイント：1,280 pt', body: `<div class="store-stock-row"><span class="setting-icon">＋</span><span class="store-stock-name">お買い物ポイント（デモ）</span><span class="store-stock-qty" style="color:#347d59;font-weight:900">+180 pt</span></div><div class="store-stock-row"><span class="setting-icon">＋</span><span class="store-stock-name">来店ポイント（デモ）</span><span class="store-stock-qty" style="color:#347d59;font-weight:900">+50 pt</span></div><div class="store-stock-row"><span class="setting-icon">−</span><span class="store-stock-name">ポイント利用（デモ）</span><span class="store-stock-qty" style="color:#bc6259;font-weight:900">−100 pt</span></div>` },
-        notifications: { icon: '🔔', title: 'お知らせ設定', subtitle: '通知設定（デモ）', body: `<div class="store-stock-row"><span class="setting-icon">📦</span><span class="store-stock-name">お気に入り商品の在庫情報</span><span class="stock-badge stock-good">ON</span></div><div class="store-stock-row"><span class="setting-icon">🏷️</span><span class="store-stock-name">お得なキャンペーン情報</span><span class="stock-badge stock-good">ON</span></div>` },
+        notifications: { icon: '🔔', title: 'お知らせ設定', subtitle: '商品・店舗ごとの通知設定', body: `<div class="alert-list">${enabledAlerts().length ? enabledAlerts().map(({product, store}) => `<div class="alert-item"><span class="alert-item-emoji">${product.emoji}</span><span class="alert-item-copy"><span class="alert-item-name">${product.name}</span><span class="alert-item-store">${store.name}</span></span><button class="alert-toggle on" data-toggle-alert="${product.id}" data-alert-store="${store.id}">ON</button></div>`).join('') : `<div class="empty-state">通知設定はまだありません。商品詳細から設定できます。</div>`}</div><p class="alert-help">通知設定はデモ用です。実際のプッシュ通知は送信されません。</p>` },
         help: { icon: '💬', title: 'ヘルプ・お問い合わせ', subtitle: 'mikkeの使い方', body: `<div class="empty-state" style="text-align:left">①「ホーム」でお気に入り店舗の商品在庫を確認<br>②「店舗」で店舗を選び、カテゴリ別に在庫を確認<br>③ 気になる商品をタップすると、全店舗の在庫が見られます<br><br>このアプリは発表用のデモ版です。実際のお店や在庫とは連動していません。</div>` }
       };
       const c = configs[type];
@@ -513,12 +553,13 @@
       if (selectButton) { selectedStore = selectButton.dataset.selectStore; render(); return; }
       const productButton = event.target.closest('[data-product]');
       if (productButton) { openProduct(productButton.dataset.product); return; }
+      const alertToggle = event.target.closest('[data-toggle-alert]');
+      if (alertToggle) { event.stopPropagation(); toggleAlert(alertToggle.dataset.toggleAlert, alertToggle.dataset.alertStore); return; }
       const actionButton = event.target.closest('[data-action]');
       if (actionButton) {
         const action = actionButton.dataset.action;
         if (action === 'close-modal') closeModal();
         if (action === 'points' || action === 'notifications' || action === 'help') openInfoModal(action);
-        if (action === 'alert') { const p = productById(actionButton.dataset.alertProduct); closeModal(); showToast(`「${p.name}」の在庫通知を設定しました（デモ）`); }
         return;
       }
     });
