@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f7f8f4" />
   <meta name="description" content="買い物前に、近くのお店の在庫をチェックできるデモアプリです。" />
-  <title>mikke｜お店の在庫チェック</title>
+  <title>ミエスト｜お店の在庫チェック</title>
   <style>
     :root {
       --ink: #20302b;
@@ -262,9 +262,9 @@
         <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="wifi">⌁</span><span class="battery"><span></span></span></span>
       </div>
       <header class="app-header">
-        <button class="brand" data-page="home" aria-label="mikke ホームへ">
+        <button class="brand" data-page="home" aria-label="ミエスト ホームへ">
           <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M9.5 20v-6h5v6"/></svg></span>
-          <span class="brand-word">mikke<span>.</span></span>
+          <span class="brand-word">ミエスト<span>.</span></span>
         </button>
         <div class="header-actions">
           <button class="icon-button" id="notificationButton" aria-label="お知らせ"><span class="notification-dot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
@@ -330,19 +330,19 @@
 
     function loadFavorites() {
       try {
-        const saved = localStorage.getItem('mikke-demo-favorites');
+        const saved = localStorage.getItem('miesto-demo-favorites') || localStorage.getItem('mikke-demo-favorites');
         return saved ? JSON.parse(saved).filter(id => stores.some(s => s.id === id)) : ['station', 'mall'];
       } catch (_) { return ['station', 'mall']; }
     }
     function saveFavorites() {
-      try { localStorage.setItem('mikke-demo-favorites', JSON.stringify(favorites)); } catch (_) {}
+      try { localStorage.setItem('miesto-demo-favorites', JSON.stringify(favorites)); } catch (_) {}
     }
     function loadAlertSettings() {
-      try { return JSON.parse(localStorage.getItem('mikke-demo-alerts') || '{}') || {}; }
+      try { return JSON.parse(localStorage.getItem('miesto-demo-alerts') || localStorage.getItem('mikke-demo-alerts') || '{}') || {}; }
       catch (_) { return {}; }
     }
     function saveAlertSettings() {
-      try { localStorage.setItem('mikke-demo-alerts', JSON.stringify(alertSettings)); } catch (_) {}
+      try { localStorage.setItem('miesto-demo-alerts', JSON.stringify(alertSettings)); } catch (_) {}
     }
     function alertKey(productId, storeId) { return `${productId}:${storeId}`; }
     function isAlertEnabled(productId, storeId) { return Boolean(alertSettings[alertKey(productId, storeId)]); }
@@ -451,7 +451,7 @@
         <h1 class="page-title">マイページ</h1>
         <p class="page-subtitle">お気に入りのお店やポイントを管理できます。</p>
         <section class="profile-card">
-          <div class="profile-top"><div class="avatar">🙂</div><div><h2 class="profile-name">デモユーザー</h2><div class="profile-caption">mikke メンバー</div></div><span class="member-tag">BRONZE</span></div>
+          <div class="profile-top"><div class="avatar">🙂</div><div><h2 class="profile-name">デモユーザー</h2><div class="profile-caption">ミエスト メンバー</div></div><span class="member-tag">BRONZE</span></div>
           <div class="points-row"><div><div class="points-label">現在の所持ポイント</div><div class="points-value">1,280<small>pt</small></div></div><button class="points-link" data-action="points">ポイント履歴　›</button></div>
         </section>
         <div class="section-head"><h2 class="section-title">お気に入り店舗</h2><span class="section-meta">${favoriteStores.length} 店舗 登録中</span></div>
@@ -465,7 +465,7 @@
           <button class="setting-row" data-action="notifications"><span class="setting-icon">🔔</span><span class="setting-copy"><span class="setting-title">お知らせ設定</span><span class="setting-sub">お気に入り商品の在庫情報など</span></span><span class="chevron">›</span></button>
           <button class="setting-row" data-action="help"><span class="setting-icon">💬</span><span class="setting-copy"><span class="setting-title">ヘルプ・お問い合わせ</span><span class="setting-sub">アプリの使い方を見る</span></span><span class="chevron">›</span></button>
         </div>
-        <p class="demo-note">mikke demo ver. 1.1<br>画面に表示される会員情報・ポイントは架空のものです。</p>
+        <p class="demo-note">ミエスト demo ver. 2.0<br>画面に表示される会員情報・ポイントは架空のものです。</p>
       </div>`;
     }
     function escapeHtml(str) {
@@ -521,7 +521,7 @@
       const configs = {
         points: { icon: '🎁', title: 'ポイント履歴', subtitle: '現在の所持ポイント：1,280 pt', body: `<div class="store-stock-row"><span class="setting-icon">＋</span><span class="store-stock-name">お買い物ポイント（デモ）</span><span class="store-stock-qty" style="color:#347d59;font-weight:900">+180 pt</span></div><div class="store-stock-row"><span class="setting-icon">＋</span><span class="store-stock-name">来店ポイント（デモ）</span><span class="store-stock-qty" style="color:#347d59;font-weight:900">+50 pt</span></div><div class="store-stock-row"><span class="setting-icon">−</span><span class="store-stock-name">ポイント利用（デモ）</span><span class="store-stock-qty" style="color:#bc6259;font-weight:900">−100 pt</span></div>` },
         notifications: { icon: '🔔', title: 'お知らせ設定', subtitle: '商品・店舗ごとの通知設定', body: `<div class="alert-list">${enabledAlerts().length ? enabledAlerts().map(({product, store}) => `<div class="alert-item"><span class="alert-item-emoji">${product.emoji}</span><span class="alert-item-copy"><span class="alert-item-name">${product.name}</span><span class="alert-item-store">${store.name}</span></span><button class="alert-toggle on" data-toggle-alert="${product.id}" data-alert-store="${store.id}">ON</button></div>`).join('') : `<div class="empty-state">通知設定はまだありません。商品詳細から設定できます。</div>`}</div><p class="alert-help">通知設定はデモ用です。実際のプッシュ通知は送信されません。</p>` },
-        help: { icon: '💬', title: 'ヘルプ・お問い合わせ', subtitle: 'mikkeの使い方', body: `<div class="empty-state" style="text-align:left">①「ホーム」でお気に入り店舗の商品在庫を確認<br>②「店舗」で店舗を選び、カテゴリ別に在庫を確認<br>③ 気になる商品をタップすると、全店舗の在庫が見られます<br><br>このアプリは発表用のデモ版です。実際のお店や在庫とは連動していません。</div>` }
+        help: { icon: '💬', title: 'ヘルプ・お問い合わせ', subtitle: 'ミエストの使い方', body: `<div class="empty-state" style="text-align:left">①「ホーム」でお気に入り店舗の商品在庫を確認<br>②「店舗」で店舗を選び、カテゴリ別に在庫を確認<br>③ 気になる商品をタップすると、全店舗の在庫が見られます<br><br>このアプリは発表用のデモ版です。実際のお店や在庫とは連動していません。</div>` }
       };
       const c = configs[type];
       if (!c) return;
